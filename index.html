@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>128x128 Minecraft Education Skin Pack Builder</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #1e1e1f;
+      color: #f3f4f6;
+      max-width: 860px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .card {
+      background: #2b2b2e;
+      border: 2px solid #3f3f46;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+    h1 { margin-top: 0; font-size: 1.45rem; color: #4ade80; }
+    p.sub { color: #d1d5db; margin-top: -6px; font-size: 0.95rem; }
+    label { font-weight: 600; display: block; margin: 14px 0 6px; color: #e5e7eb; }
+    input[type="text"], select {
+      padding: 8px 10px;
+      border: 1px solid #52525b;
+      background: #18181b;
+      color: #fff;
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+    input[type="text"] { width: 100%; box-sizing: border-box; }
+    .skin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .skin-card {
+      background: #18181b;
+      border: 2px solid #3f3f46;
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .remove-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: #3f3f46;
+      color: #fff;
+      border: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      margin: 0;
+      padding: 0;
+      line-height: 26px;
+      z-index: 10;
+    }
+    .remove-btn:hover { background: #dc2626; }
+    .zoom-btn {
+      position: absolute;
+      top: 8px;
+      right: 40px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin: 0;
+      z-index: 10;
+    }
+    .zoom-btn:hover { background: #1d4ed8; }
+    .badge-hd {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: #0284c7;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 4px;
+      z-index: 10;
+    }
+    .preview-canvas {
+      width: 230px;
+      height: 290px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      margin-top: 16px;
+      display: block;
+    }
+    .preview-canvas:active { cursor: grabbing; }
+    .rotate-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin: 4px 0 10px;
+    }
+    .mini-btn {
+      background: #3f3f46;
+      color: #e5e7eb;
+      border: none;
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      border-radius: 4px;
+      cursor: pointer;
+      margin: 0;
+    }
+    .mini-btn:hover { background: #52525b; }
+    .skin-card input[type="text"] {
+      text-align: center;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .skin-card select { width: 100%; }
+    .warn { color: #fbbf24; font-size: 0.78rem; margin-top: 6px; text-align: center; }
+    .ok { color: #4ade80; font-size: 0.78rem; margin-top: 6px; text-align: center; }
+    .build-btn {
+      margin-top: 20px;
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 13px 22px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .build-btn:hover { background: #15803d; }
+    .build-btn:disabled { background: #52525b; cursor: not-allowed; }
+    #status { color: #4ade80; font-weight: 600; margin-top: 12px; }
+
+    /* Fullscreen / Large Preview Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #27272a;
+      border: 2px solid #52525b;
+      border-radius: 14px;
+      padding: 18px 22px;
+      max-width: 520px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #4ade80;
+      margin: 0 0 4px;
+    }
+    .modal-hint {
+      font-size: 0.82rem;
+      color: #a1a1aa;
+      margin: 0 0 8px;
+    }
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .modal-canvas {
+      width: 380px;
+      height: 440px;
+      max-width: 100%;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      background: #18181b;
+      border-radius: 10px;
+      border: 1px solid #3f3f46;
+    }
+    .modal-canvas:active { cursor: grabbing; }
+    .zoom-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      width: 100%;
+      max-width: 340px;
+      font-size: 0.85rem;
+      color: #e5e7eb;
+    }
+    .zoom-slider-row input[type="range"] { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Minecraft Education 128×128 Skin Pack Builder</h1>
+    <p class="sub">Upload your 128×128 skin PNG(s), drag the 3D preview to spin (or click <strong>Enlarge</strong>), and download your <strong>.mcpack</strong>.</p>
+
+    <label for="packName">1. Pack Name</label>
+    <input type="text" id="packName" value="My Custom Skin Pack" maxlength="40" />
+
+    <label for="fileInput">2. Select 128×128 Skin PNG(s)</label>
+    <input type="file" id="fileInput" accept="image/png" multiple />
+
+    <div id="skinGrid" class="skin-grid"></div>
+
+    <button id="buildBtn" class="build-btn" disabled>3. Download .mcpack</button>
+    <p id="status"></p>
+  </div>
+
+  <!-- Large Interactive Preview Modal -->
+  <div id="previewModal" class="modal-backdrop">
+    <div class="modal-box">
+      <button id="modalClose" class="modal-close" title="Close">×</button>
+      <div id="modalTitle" class="modal-title">Skin Preview</div>
+      <div class="modal-hint">Click and drag to spin • Scroll or use slider to zoom</div>
+      <canvas id="modalCanvas" class="modal-canvas" width="760" height="880"></canvas>
+      <div class="zoom-slider-row">
+        <span>Zoom</span>
+        <input type="range" id="modalZoom" min="0.7" max="2.1" step="0.05" value="1.15" />
+      </div>
+      <div class="rotate-controls" style="margin-top: 10px;">
+        <button id="mFront" class="mini-btn">Front</button>
+        <button id="mBack" class="mini-btn">Back</button>
+        <button id="mLeft" class="mini-btn">Left</button>
+        <button id="mRight" class="mini-btn">Right</button>
+        <button id="mBottom" class="mini-btn">Under Chin</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const skinGrid = document.getElementById('skinGrid');
+    const buildBtn = document.getElementById('buildBtn');
+    const statusEl = document.getElementById('status');
+    let skinEntries = [];
+
+    function uuidv4() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
+
+    function sanitizeId(str, fallback) {
+      const clean = str.replace(/[^a-zA-Z0-9_]/g, '');
+      return clean || fallback;
+    }
+
+    function buildCleanSprite(img, texScale) {
+      const pad = 2;
+      const cache = {};
+      return function getRegion(u, v, w, h) {
+        const key = u + ',' + v + ',' + w + ',' + h;
+        if (cache[key]) return cache[key];
+
+        const sx = Math.round(u * texScale);
+        const sy = Math.round(v * texScale);
+        const sw = Math.round(w * texScale);
+        const sh = Math.round(h * texScale);
+
+        const cell = document.createElement('canvas');
+        cell.width = sw + pad * 2;
+        cell.height = sh + pad * 2;
+        const cctx = cell.getContext('2d');
+        cctx.imageSmoothingEnabled = false;
+
+        cctx.drawImage(img, sx, sy, sw, sh, pad, pad, sw, sh);
+        cctx.drawImage(img, sx, sy, sw, 1, pad, 0, sw, pad);
+        cctx.drawImage(img, sx, sy + sh - 1, sw, 1, pad, pad + sh, sw, pad);
+        cctx.drawImage(img, sx, sy, 1, sh, 0, pad, pad, sh);
+        cctx.drawImage(img, sx + sw - 1, sy, 1, sh, pad + sw, pad, pad, sh);
+
+        cache[key] = { canvas: cell, pad: pad, w: sw, h: sh };
+        return cache[key];
+      };
+    }
+
+    function createSkinRenderer(canvas, img, initialZoom) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      let rotY = -0.42;
+      let rotX = 0.16;
+      let zoom = initialZoom || 1.0;
+      let armType = 'classic';
+
+      const texScale = img.width / 64;
+      const getRegion = buildCleanSprite(img, texScale);
+
+      function getParts(armMode) {
+        const aw = armMode === 'slim' ? 3 : 4;
+        const ax = armMode === 'slim' ? 5.5 : 6;
+        return [
+          { cx: 0,   cy: -10, cz: 0, w: 8,  h: 8,  d: 8, u: 0,  v: 0,  inf: 0,    layer: 0 },
+          { cx: 0,   cy: 0,   cz: 0, w: 8,  h: 12, d: 4, u: 16, v: 16, inf: 0,    layer: 0 },
+          { cx: -ax, cy: 0,   cz: 0, w: aw, h: 12, d: 4, u: 40, v: 16, inf: 0,    layer: 0 },
+          { cx: ax,  cy: 0,   cz: 0, w: aw, h: 12, d: 4, u: 32, v: 48, inf: 0,    layer: 0 },
+          { cx: -2,  cy: 12,  cz: 0, w: 4,  h: 12, d: 4, u: 0,  v: 16, inf: 0,    layer: 0 },
+          { cx: 2,   cy: 12,  cz: 0, w: 4,  h: 12, d: 4, u: 16, v: 48, inf: 0,    layer: 0 },
+          { cx: 0,   cy: -10, cz: 0, w: 8,  h: 8,  d: 8, u: 32, v: 0,  inf: 0.45, layer: 1 },
+          { cx: 0,   cy: 0,   cz: 0, w: 8,  h: 12, d: 4, u: 16, v: 32, inf: 0.25, layer: 1 },
+          { cx: -ax, cy: 0,   cz: 0, w: aw, h: 12, d: 4, u: 40, v: 32, inf: 0.25, layer: 1 },
+          { cx: ax,  cy: 0,   cz: 0, w: aw, h: 12, d: 4, u: 48, v: 48, inf: 0.25, layer: 1 },
+          { cx: -2,  cy: 12,  cz: 0, w: 4,  h: 12, d: 4, u: 0,  v: 32, inf: 0.25, layer: 1 },
+          { cx: 2,   cy: 12,  cz: 0, w: 4,  h: 12, d: 4, u: 0,  v: 48, inf: 0.25, layer: 1 }
+        ];
+      }
+
+      function buildQuads(armMode) {
+        const parts = getParts(armMode);
+        const quads = [];
+        for (let p = 0; p < parts.length; p++) {
+          const b = parts[p];
+          const hx = b.w / 2 + b.inf;
+          const hy = b.h / 2 + b.inf;
+          const hz = b.d / 2 + b.inf;
+          const x0 = b.cx - hx, x1 = b.cx + hx;
+          const y0 = b.cy - hy, y1 = b.cy + hy;
+          const z0 = b.cz - hz, z1 = b.cz + hz;
+
+          const u = b.u, v = b.v, w = b.w, h = b.h, d = b.d;
+
+          // Front (+Z)
+          quads.push({
+            pts: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]],
+            rect: [u + d, v + d, w, h],
+            flipX: false, flipY: false,
+            layer: b.layer
+          });
+          // Back (-Z)
+          quads.push({
+            pts: [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]],
+            rect: [u + d + w + d, v + d, w, h],
+            flipX: false, flipY: false,
+            layer: b.layer
+          });
+          // Right (-X, viewer's left)
+          quads.push({
+            pts: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]],
+            rect: [u, v + d, d, h],
+            flipX: false, flipY: false,
+            layer: b.layer
+          });
+          // Left (+X, viewer's right)
+          quads.push({
+            pts: [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]],
+            rect: [u + d + w, v + d, d, h],
+            flipX: false, flipY: false,
+            layer: b.layer
+          });
+          // Top (-Y)
+          quads.push({
+            pts: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]],
+            rect: [u + d, v, w, d],
+            flipX: false, flipY: false,
+            layer: b.layer
+          });
+          // Bottom (+Y)
+          quads.push({
+            pts: [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]],
+            rect: [u + d + w, v, w, d],
+            flipX: false, flipY: true,
+            layer: b.layer
+          });
+        }
+        return quads;
+      }
+
+      function project(pt) {
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+        const x1 = pt[0] * cosY + pt[2] * sinY;
+        const z1 = -pt[0] * sinY + pt[2] * cosY;
+        const y1 = pt[1];
+
+        const y2 = y1 * cosX - z1 * sinX;
+        const z2 = y1 * sinX + z1 * cosX;
+
+        const fov = 95;
+        const camDist = 78;
+        const baseUnit = Math.min(W, H) / 72;
+        const scale = (fov / (camDist - z2)) * baseUnit * zoom;
+        return {
+          x: W / 2 + x1 * scale,
+          y: H / 2 + (y2 - 2) * scale,
+          z: z2
+        };
+      }
+
+      function drawTexturedTriangle(spriteCanvas, p0, p1, p2, s0, t0, s1, t1, s2, t2) {
+        ctx.save();
+        ctx.beginPath();
+        const cx = (p0.x + p1.x + p2.x) / 3;
+        const cy = (p0.y + p1.y + p2.y) / 3;
+        const ex0 = p0.x + (p0.x - cx) * 0.025;
+        const ey0 = p0.y + (p0.y - cy) * 0.025;
+        const ex1 = p1.x + (p1.x - cx) * 0.025;
+        const ey1 = p1.y + (p1.y - cy) * 0.025;
+        const ex2 = p2.x + (p2.x - cx) * 0.025;
+        const ey2 = p2.y + (p2.y - cy) * 0.025;
+
+        ctx.moveTo(ex0, ey0);
+        ctx.lineTo(ex1, ey1);
+        ctx.lineTo(ex2, ey2);
+        ctx.closePath();
+        ctx.clip();
+
+        const denom = (s0 * (t1 - t2) + s1 * (t2 - t0) + s2 * (t0 - t1));
+        if (Math.abs(denom) < 1e-6) {
+          ctx.restore();
+          return;
+        }
+
+        const a = (p0.x * (t1 - t2) + p1.x * (t2 - t0) + p2.x * (t0 - t1)) / denom;
+        const b = (p0.y * (t1 - t2) + p1.y * (t2 - t0) + p2.y * (t0 - t1)) / denom;
+        const c = (p0.x * (s2 - s1) + p1.x * (s0 - s2) + p2.x * (s1 - s0)) / denom;
+        const d = (p0.y * (s2 - s1) + p1.y * (s0 - s2) + p2.y * (s1 - s0)) / denom;
+        const e = (p0.x * (s1 * t2 - s2 * t1) + p1.x * (s2 * t0 - s0 * t2) + p2.x * (s0 * t1 - s1 * t0)) / denom;
+        const f = (p0.y * (s1 * t2 - s2 * t1) + p1.y * (s2 * t0 - s0 * t2) + p2.y * (s0 * t1 - s1 * t0)) / denom;
+
+        ctx.transform(a, b, c, d, e, f);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(spriteCanvas, 0, 0);
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, W, H);
+        const quads = buildQuads(armType);
+        const projectedQuads = [];
+
+        for (let i = 0; i < quads.length; i++) {
+          const q = quads[i];
+          const p = [
+            project(q.pts[0]),
+            project(q.pts[1]),
+            project(q.pts[2]),
+            project(q.pts[3])
+          ];
+
+          const cross = (p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[1].y - p[0].y) * (p[2].x - p[0].x);
+          if (cross <= 0) continue;
+
+          const avgZ = (p[0].z + p[1].z + p[2].z + p[3].z) * 0.25 + q.layer * 0.05;
+          projectedQuads.push({ p: p, q: q, z: avgZ });
+        }
+
+        projectedQuads.sort(function(a, b) { return a.z - b.z; });
+
+        for (let i = 0; i < projectedQuads.length; i++) {
+          const item = projectedQuads[i];
+          const p = item.p;
+          const q = item.q;
+          const reg = getRegion(q.rect[0], q.rect[1], q.rect[2], q.rect[3]);
+
+          const uL = reg.pad;
+          const uR = reg.pad + reg.w;
+          const vT = reg.pad;
+          const vB = reg.pad + reg.h;
+
+          const s0 = q.flipX ? uR : uL, t0 = q.flipY ? vB : vT;
+          const s1 = q.flipX ? uL : uR, t1 = q.flipY ? vB : vT;
+          const s2 = q.flipX ? uL : uR, t2 = q.flipY ? vT : vB;
+          const s3 = q.flipX ? uR : uL, t3 = q.flipY ? vT : vB;
+
+          drawTexturedTriangle(reg.canvas, p[0], p[1], p[2], s0, t0, s1, t1, s2, t2);
+          drawTexturedTriangle(reg.canvas, p[0], p[2], p[3], s0, t0, s2, t2, s3, t3);
+        }
+      }
+
+      render();
+
+      return {
+        setAngles: function(y, x) { rotY = y; rotX = x; render(); },
+        turnBy: function(dy) { rotY += dy; render(); },
+        getAngles: function() { return { y: rotY, x: rotX }; },
+        setZoom: function(z) { zoom = z; render(); },
+        getZoom: function() { return zoom; },
+        setArmType: function(mode) { armType = mode; render(); }
+      };
+    }
+
+    function attachDragControls(canvas, renderer) {
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      canvas.addEventListener('pointerdown', function(e) {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', function(e) {
+        if (!dragging) return;
+        const cur = renderer.getAngles();
+        const ny = cur.y + (e.clientX - lastX) * 0.015;
+        const nx = Math.max(-1.35, Math.min(1.35, cur.x + (e.clientY - lastY) * 0.012));
+        lastX = e.clientX;
+        lastY = e.clientY;
+        renderer.setAngles(ny, nx);
+      });
+      canvas.addEventListener('pointerup', function() { dragging = false; });
+      canvas.addEventListener('pointercancel', function() { dragging = false; });
+    }
+
+    const previewModal = document.getElementById('previewModal');
+    const modalCanvas = document.getElementById('modalCanvas');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalZoom = document.getElementById('modalZoom');
+    let activeModalRenderer = null;
+
+    function openLargePreview(entry) {
+      modalTitle.textContent = (entry.name || 'Skin') + ' — Large 3D View';
+      modalZoom.value = '1.15';
+      activeModalRenderer = createSkinRenderer(modalCanvas, entry.img, 1.15);
+      activeModalRenderer.setArmType(entry.arm);
+      previewModal.classList.add('open');
+    }
+
+    (function setupModalInteractions() {
+      let dragging = false, lastX = 0, lastY = 0;
+      modalCanvas.addEventListener('pointerdown', function(e) {
+        if (!activeModalRenderer) return;
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        modalCanvas.setPointerCapture(e.pointerId);
+      });
+      modalCanvas.addEventListener('pointermove', function(e) {
+        if (!dragging || !activeModalRenderer) return;
+        const cur = activeModalRenderer.getAngles();
+        const ny = cur.y + (e.clientX - lastX) * 0.015;
+        const nx = Math.max(-1.35, Math.min(1.35, cur.x + (e.clientY - lastY) * 0.012));
+        lastX = e.clientX;
+        lastY = e.clientY;
+        activeModalRenderer.setAngles(ny, nx);
+      });
+      modalCanvas.addEventListener('pointerup', function() { dragging = false; });
+      modalCanvas.addEventListener('pointercancel', function() { dragging = false; });
+
+      modalCanvas.addEventListener('wheel', function(e) {
+        if (!activeModalRenderer) return;
+        e.preventDefault();
+        const next = Math.max(0.7, Math.min(2.1, activeModalRenderer.getZoom() - e.deltaY * 0.001));
+        modalZoom.value = next.toFixed(2);
+        activeModalRenderer.setZoom(next);
+      }, { passive: false });
+
+      modalZoom.addEventListener('input', function() {
+        if (activeModalRenderer) activeModalRenderer.setZoom(parseFloat(modalZoom.value));
+      });
+
+      document.getElementById('mFront').onclick = function() { if (activeModalRenderer) activeModalRenderer.setAngles(-0.42, 0.16); };
+      document.getElementById('mBack').onclick = function() { if (activeModalRenderer) activeModalRenderer.setAngles(Math.PI - 0.42, 0.16); };
+      document.getElementById('mLeft').onclick = function() { if (activeModalRenderer) activeModalRenderer.setAngles(Math.PI / 2, 0.1); };
+      document.getElementById('mRight').onclick = function() { if (activeModalRenderer) activeModalRenderer.setAngles(-Math.PI / 2, 0.1); };
+      // Positive rotX pitches the bottom (+Y) toward the camera (+Z), showing the underside of the chin & soles
+      document.getElementById('mBottom').onclick = function() { if (activeModalRenderer) activeModalRenderer.setAngles(0, 1.15); };
+      document.getElementById('modalClose').onclick = function() { previewModal.classList.remove('open'); };
+      previewModal.addEventListener('click', function(e) {
+        if (e.target === previewModal) previewModal.classList.remove('open');
+      });
+    })();
+
+    function renderGrid() {
+      skinGrid.innerHTML = '';
+      buildBtn.disabled = skinEntries.length === 0;
+
+      skinEntries.forEach(function(entry, index) {
+        const card = document.createElement('div');
+        card.className = 'skin-card';
+
+        if (entry.width === 128 && entry.height === 128) {
+          const badge = document.createElement('span');
+          badge.className = 'badge-hd';
+          badge.textContent = 'HD 128×128';
+          card.appendChild(badge);
+        }
+
+        const zoomBtn = document.createElement('button');
+        zoomBtn.className = 'zoom-btn';
+        zoomBtn.textContent = 'Enlarge';
+        zoomBtn.title = 'Open big zoomable preview';
+        zoomBtn.addEventListener('click', function() { openLargePreview(entry); });
+        card.appendChild(zoomBtn);
+
+        const rm = document.createElement('button');
+        rm.className = 'remove-btn';
+        rm.textContent = '×';
+        rm.title = 'Remove skin';
+        rm.addEventListener('click', function() {
+          skinEntries.splice(index, 1);
+          renderGrid();
+        });
+        card.appendChild(rm);
+
+        const canvas = document.createElement('canvas');
+        canvas.className = 'preview-canvas';
+        canvas.width = 460;
+        canvas.height = 580;
+        canvas.title = 'Drag to rotate 3D preview';
+        card.appendChild(canvas);
+
+        const renderer = createSkinRenderer(canvas, entry.img, 1.05);
+        renderer.setArmType(entry.arm);
+        attachDragControls(canvas, renderer);
+
+        const controls = document.createElement('div');
+        controls.className = 'rotate-controls';
+
+        const btnFront = document.createElement('button');
+        btnFront.className = 'mini-btn';
+        btnFront.textContent = 'Front';
+        btnFront.onclick = function() { renderer.setAngles(-0.42, 0.16); };
+
+        const btnBack = document.createElement('button');
+        btnBack.className = 'mini-btn';
+        btnBack.textContent = 'Back';
+        btnBack.onclick = function() { renderer.setAngles(Math.PI - 0.42, 0.16); };
+
+        const btnSpin = document.createElement('button');
+        btnSpin.className = 'mini-btn';
+        btnSpin.textContent = 'Turn 90°';
+        btnSpin.onclick = function() { renderer.turnBy(Math.PI / 2); };
+
+        controls.appendChild(btnFront);
+        controls.appendChild(btnBack);
+        controls.appendChild(btnSpin);
+        card.appendChild(controls);
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = entry.name;
+        nameInput.placeholder = 'Skin Display Name';
+        nameInput.addEventListener('input', function() { entry.name = nameInput.value; });
+        card.appendChild(nameInput);
+
+        const armSelect = document.createElement('select');
+        const optClassic = document.createElement('option');
+        optClassic.value = 'classic';
+        optClassic.textContent = 'Classic Arms (4px)';
+        const optSlim = document.createElement('option');
+        optSlim.value = 'slim';
+        optSlim.textContent = 'Slim Arms (3px)';
+        armSelect.appendChild(optClassic);
+        armSelect.appendChild(optSlim);
+        armSelect.value = entry.arm;
+        armSelect.addEventListener('change', function() {
+          entry.arm = armSelect.value;
+          renderer.setArmType(entry.arm);
+        });
+        card.appendChild(armSelect);
+
+        const dimNote = document.createElement('div');
+        if (entry.width === 128 && entry.height === 128) {
+          dimNote.className = 'ok';
+          dimNote.textContent = '✓ Ready (128×128 PNG)';
+        } else {
+          dimNote.className = 'warn';
+          dimNote.textContent = '⚠ ' + entry.width + '×' + entry.height + ' (expected 128×128)';
+        }
+        card.appendChild(dimNote);
+
+        skinGrid.appendChild(card);
+      });
+    }
+
+    fileInput.addEventListener('change', async function(e) {
+      statusEl.textContent = '';
+      const files = Array.from(e.target.files || []);
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const buffer = await file.arrayBuffer();
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        await new Promise(function(res) { img.onload = res; img.onerror = res; img.src = url; });
+
+        skinEntries.push({
+          name: file.name.replace(/\.png$/i, ''),
+          arm: 'classic',
+          data: new Uint8Array(buffer),
+          img: img,
+          width: img.width,
+          height: img.height
+        });
+      }
+      fileInput.value = '';
+      renderGrid();
+    });
+
+    const crcTable = (function() {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c;
+      }
+      return t;
+    })();
+
+    function crc32(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function createZip(files) {
+      const enc = new TextEncoder();
+      const parts = [];
+      const central = [];
+      let offset = 0;
+
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const nameBytes = enc.encode(f.path);
+        const data = typeof f.content === 'string' ? enc.encode(f.content) : f.content;
+        const crc = crc32(data);
+
+        const localHeader = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(localHeader.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        localHeader.set(nameBytes, 30);
+
+        parts.push(localHeader, data);
+
+        const cHeader = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(cHeader.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint32(42, offset, true);
+        cHeader.set(nameBytes, 46);
+        central.push(cHeader);
+
+        offset += localHeader.length + data.length;
+      }
+
+      const centralSize = central.reduce(function(s, c) { return s + c.length; }, 0);
+      const endRecord = new Uint8Array(22);
+      const ev = new DataView(endRecord.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+
+      return new Blob(parts.concat(central, [endRecord]), { type: 'application/octet-stream' });
+    }
+
+    buildBtn.addEventListener('click', function() {
+      const rawPackName = document.getElementById('packName').value.trim() || 'Custom Skin Pack';
+      const packId = sanitizeId(rawPackName, 'ClassSkinPack') + '_' + Math.floor(Math.random() * 9000 + 1000);
+
+      const manifest = {
+        format_version: 2,
+        header: {
+          name: 'pack.name',
+          version: [1, 0, 0],
+          uuid: uuidv4()
+        },
+        modules: [{
+          version: [1, 0, 0],
+          type: 'skin_pack',
+          uuid: uuidv4()
+        }]
+      };
+
+      const skinsArr = [];
+      const langLines = ['skinpack.' + packId + '=' + rawPackName];
+      const zipFiles = [];
+
+      skinEntries.forEach(function(entry, idx) {
+        const skinKey = 'Skin_' + (idx + 1);
+        const texFile = 'skin_' + (idx + 1) + '.png';
+        const displayName = (entry.name || ('Skin ' + (idx + 1))).trim();
+
+        skinsArr.push({
+          localization_name: skinKey,
+          geometry: entry.arm === 'slim' ? 'geometry.humanoid.customSlim' : 'geometry.humanoid.custom',
+          texture: texFile,
+          type: 'free'
+        });
+
+        langLines.push('skin.' + packId + '.' + skinKey + '=' + displayName);
+        zipFiles.push({ path: texFile, content: entry.data });
+      });
+
+      const skinsJson = {
+        skins: skinsArr,
+        serialize_name: packId,
+        localization_name: packId
+      };
+
+      zipFiles.push(
+        { path: 'manifest.json', content: JSON.stringify(manifest, null, 2) },
+        { path: 'skins.json', content: JSON.stringify(skinsJson, null, 2) },
+        { path: 'texts/en_US.lang', content: langLines.join('\n') }
+      );
+
+      const blob = createZip(zipFiles);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = sanitizeId(rawPackName, 'SkinPack') + '.mcpack';
+      a.click();
+
+      statusEl.textContent = '✓ Downloaded! Double-click your .mcpack file to import it into Minecraft Education.';
+    });
+  </script>
+</body>
+</html>
